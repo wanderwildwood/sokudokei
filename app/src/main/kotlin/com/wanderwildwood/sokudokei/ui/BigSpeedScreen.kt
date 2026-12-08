@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.mudita.mmd.components.text.TextMMD
-import com.wanderwildwood.sokudokei.core.whole
+
 import com.wanderwildwood.sokudokei.meter.MeterState
 
 /**
@@ -29,8 +29,7 @@ import com.wanderwildwood.sokudokei.meter.MeterState
  */
 @Composable
 fun BigSpeedScreen(state: MeterState, onClose: () -> Unit) {
-    val speed = state.speedMetresPerSecond
-    val reading = if (speed == null) "–" else whole(state.speedUnit.from(speed)).toString()
+    val reading = state.displayedSpeed ?: "–"
 
     Box(
         modifier = Modifier

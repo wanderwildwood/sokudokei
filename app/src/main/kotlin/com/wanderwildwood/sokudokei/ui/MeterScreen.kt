@@ -33,8 +33,7 @@ import com.mudita.mmd.components.divider.HorizontalDividerMMD
 import com.mudita.mmd.components.text.TextMMD
 import com.mudita.mmd.components.top_app_bar.TopAppBarMMD
 import com.wanderwildwood.sokudokei.R
-import com.wanderwildwood.sokudokei.core.degreesMinutesSeconds
-import com.wanderwildwood.sokudokei.core.whole
+
 import com.wanderwildwood.sokudokei.meter.MeterState
 import com.wanderwildwood.sokudokei.meter.Trouble
 
@@ -80,7 +79,7 @@ fun MeterScreen(
                 if (state.trouble != Trouble.NONE) {
                     Trouble(state.trouble, denied, onAllow)
                 }
-                if (state.trouble == Trouble.NONE && (state.fix == null || state.speedStale)) {
+                if (state.trouble == Trouble.NONE && (state.displayedLatitude == null || state.speedStale)) {
                     TextMMD(text = stringResource(R.string.meter_searching), style = MaterialTheme.typography.labelSmall)
                 }
                 TextMMD(
@@ -95,7 +94,7 @@ fun MeterScreen(
             // with as many as fit and the next page opens on a reading, never on a rule.
             val rows = buildList<@Composable () -> Unit> {
                 add { Altitude(state) }
-                if (state.fix != null) add { Position(state) }
+                if (state.hasFix) add { Position(state) }
                 if (state.hasBarometer) {
                     add { AirPressure(state) }
                     add { SeaLevel(state) }
@@ -114,14 +113,12 @@ fun MeterScreen(
 
 @Composable
 private fun Speed(state: MeterState, onFullScreen: () -> Unit) {
-    val fix = state.fix
-    val speed = state.speedMetresPerSecond
-    val reading = if (speed == null) "–" else whole(state.speedUnit.from(speed)).toString()
+    val reading = state.displayedSpeed ?: "–"
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = fix != null, onClick = onFullScreen)
+            .clickable(enabled = state.hasFix, onClick = onFullScreen)
             .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -132,16 +129,12 @@ private fun Speed(state: MeterState, onFullScreen: () -> Unit) {
 
 @Composable
 private fun Altitude(state: MeterState) {
-    val fix = state.fix
-    val unit = state.altitudeUnit
-
     Reading(
         label = stringResource(R.string.meter_altitude),
-        value = if (fix == null || !fix.hasAltitude) "–"
-        else whole(unit.from(fix.altitudeMetres)).toString(),
-        unit = stringResource(unit.labelRes),
+        value = state.displayedAltitude ?: "–",
+        unit = stringResource(state.altitudeUnit.labelRes),
         // The GPS gives height above the WGS84 ellipsoid, and on this phone Android
-        // cannot convert it: the conversion arrived in API 34 and the Kompakt is 31.
+        // cannot convert it: the conversion arrived in API 34 and the Kompakt is API 31.
         // Saying which datum it is costs one line and stops the number being read as a
         // height above the sea, which in most places it is not, by tens of metres.
         note = stringResource(R.string.meter_altitude_note),
@@ -150,78 +143,51 @@ private fun Altitude(state: MeterState) {
 
 @Composable
 private fun Position(state: MeterState) {
-    val fix = state.fix ?: return
+    if (!state.hasFix) return
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         TextMMD(text = stringResource(R.string.meter_position), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(4.dp))
         TextMMD(
-            text = coordinate(fix.latitude, R.string.meter_position_north, R.string.meter_position_south),
+            text = state.displayedLatitude ?: "",
             style = MaterialTheme.typography.bodySmall,
         )
         TextMMD(
-            text = coordinate(fix.longitude, R.string.meter_position_east, R.string.meter_position_west),
+            text = state.displayedLongitude ?: "",
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(4.dp))
         TextMMD(
-            text = if (fix.accuracyMetres.isNaN()) fix.provider
-            else stringResource(
-                R.string.meter_position_accuracy,
-                fix.provider,
-                whole(state.altitudeUnit.from(fix.accuracyMetres.toDouble())),
-                stringResource(state.altitudeUnit.labelRes),
-            ),
+            text = state.displayedAccuracy ?: "",
             style = MaterialTheme.typography.labelSmall,
         )
     }
 }
 
-/** One coordinate in words: the side of zero it lies on, then degrees, minutes and seconds. */
-@Composable
-private fun coordinate(degrees: Double, @StringRes positive: Int, @StringRes negative: Int): String {
-    val dms = degreesMinutesSeconds(degrees)
-    return stringResource(
-        R.string.meter_position_dms,
-        stringResource(if (dms.negative) negative else positive),
-        dms.degrees.toString(),
-        dms.minutes.toString(),
-        dms.secondsText,
-    )
-}
-
 @Composable
 private fun AirPressure(state: MeterState) {
-    val unit = state.pressureUnit
-    val hPa = state.hectopascals
     Reading(
         label = stringResource(R.string.meter_air_pressure),
-        value = if (hPa.isNaN()) "–"
-        else String.format("%.${unit.decimals}f", unit.from(hPa)),
-        unit = stringResource(unit.labelRes),
+        value = state.displayedPressure ?: "–",
+        unit = stringResource(state.pressureUnit.labelRes),
     )
 }
 
 @Composable
 private fun SeaLevel(state: MeterState) {
-    val unit = state.pressureUnit
-    val seaLevel = state.seaLevelHectopascals
     Reading(
         label = stringResource(R.string.meter_sea_level),
-        value = if (seaLevel.isNaN()) "–"
-        else String.format("%.${unit.decimals}f", unit.from(seaLevel)),
-        unit = stringResource(unit.labelRes),
-        note = if (seaLevel.isNaN()) stringResource(R.string.meter_sea_level_note) else null,
+        value = state.displayedSeaLevel ?: "–",
+        unit = stringResource(state.pressureUnit.labelRes),
+        note = if (state.displayedSeaLevel == null) stringResource(R.string.meter_sea_level_note) else null,
     )
 }
 
 @Composable
 private fun PressureAltitude(state: MeterState) {
-    val pressureAltitude = state.pressureAltitudeMetres
     Reading(
         label = stringResource(R.string.meter_pressure_altitude),
-        value = if (pressureAltitude.isNaN()) "–"
-        else whole(state.altitudeUnit.from(pressureAltitude)).toString(),
+        value = state.displayedPressureAltitude ?: "–",
         unit = stringResource(state.altitudeUnit.labelRes),
         // Worth saying plainly: this is a standard-atmosphere height, so on a low
         // pressure day it disagrees with the GPS by a hundred metres and neither of

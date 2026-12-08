@@ -3,10 +3,13 @@ package com.wanderwildwood.sokudokei.meter
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wanderwildwood.sokudokei.R
 import com.wanderwildwood.sokudokei.core.Altitude
 import com.wanderwildwood.sokudokei.core.Pressure
 import com.wanderwildwood.sokudokei.core.PressureAltitude
 import com.wanderwildwood.sokudokei.core.Speed
+import com.wanderwildwood.sokudokei.core.degreesMinutesSeconds
+import com.wanderwildwood.sokudokei.core.whole
 import com.wanderwildwood.sokudokei.device.Fix
 import com.wanderwildwood.sokudokei.device.fixes
 import com.wanderwildwood.sokudokei.device.hasBarometer
@@ -28,10 +31,24 @@ import kotlinx.coroutines.launch
 enum class Trouble { NONE, NO_PERMISSION, LOCATION_OFF, NO_PROVIDER, PROVIDER_OFF }
 
 data class MeterState(
-    val fix: Fix? = null,
-    /** No new fix for a while: the last one still places you, but its speed is no longer now. */
+    /** No new fix for a while: the speed shown is no longer the speed now. */
     val speedStale: Boolean = false,
-    val hectopascals: Double = Double.NaN,
+    /** The speed shown on screen, or null for the dash. Whole number. */
+    val displayedSpeed: String? = null,
+    /** The altitude shown on screen, or null for the dash. Whole number. */
+    val displayedAltitude: String? = null,
+    /** The latitude shown on screen (DMS words), or null. */
+    val displayedLatitude: String? = null,
+    /** The longitude shown on screen (DMS words), or null. */
+    val displayedLongitude: String? = null,
+    /** The accuracy shown on screen, or null. */
+    val displayedAccuracy: String? = null,
+    /** The pressure value shown on screen, or null for the dash. Rounded to the unit's decimals. */
+    val displayedPressure: String? = null,
+    /** The sea level pressure shown on screen, or null for the dash/note. */
+    val displayedSeaLevel: String? = null,
+    /** The pressure altitude shown on screen, or null for the dash. Whole number. */
+    val displayedPressureAltitude: String? = null,
     val speedUnit: Speed = Speed.MPH,
     val altitudeUnit: Altitude = Altitude.FEET,
     val pressureUnit: Pressure = Pressure.INHG,
@@ -40,29 +57,9 @@ data class MeterState(
     val hasBarometer: Boolean = false,
     val trouble: Trouble = Trouble.NONE,
 ) {
-    /**
-     * The speed to show, or null for the dash. Only the speed goes stale: a position or a
-     * height a few seconds old is still a fair answer, a speed is not.
-     */
-    val speedMetresPerSecond: Float?
-        get() = fix?.takeIf { it.hasSpeed && !speedStale }?.speedMetresPerSecond
-
-    /** Pressure altitude, which needs only the barometer. */
-    val pressureAltitudeMetres: Double
-        get() = if (hectopascals.isNaN()) Double.NaN
-        else PressureAltitude.metresFrom(hectopascals)
-
-    /**
-     * Sea level pressure, which needs the GPS height as well and stays blank without it.
-     * Saying nothing is the honest answer; a number derived from a height we do not have
-     * would look exactly as confident as one we do.
-     */
-    val seaLevelHectopascals: Double
-        get() {
-            val height = fix?.altitudeMetres ?: return Double.NaN
-            if (hectopascals.isNaN() || fix.hasAltitude.not()) return Double.NaN
-            return PressureAltitude.atSeaLevel(hectopascals, height)
-        }
+    /** True when there is a live fix (position, altitude, accuracy are available). */
+    val hasFix: Boolean
+        get() = displayedLatitude != null
 }
 
 class MeterViewModel(application: Application) : AndroidViewModel(application) {
@@ -82,6 +79,8 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
 
     private var locationJob: Job? = null
     private var pressureJob: Job? = null
+    private var lastHPa: Float? = null
+    private var currentFix: Fix? = null
 
     /**
      * Called every time the screen comes back, because all four of these can change while
@@ -127,7 +126,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         locationJob?.cancel()
         locationJob = null
         // Coming back, the speed shown is a new one, not whatever it was when the app was left.
-        _state.update { it.copy(fix = null, speedStale = false) }
+        _state.update { it.copy(speedStale = false, displayedSpeed = null, displayedAltitude = null, displayedLatitude = null, displayedLongitude = null, displayedAccuracy = null, displayedPressure = null, displayedSeaLevel = null, displayedPressureAltitude = null) }
         pressureJob?.cancel()
         pressureJob = null
     }
@@ -145,22 +144,35 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
 
     fun nextSpeedUnit() {
         preferences.speed = preferences.speed.next()
-        _state.update { it.copy(speedUnit = preferences.speed) }
-    }
-
-    fun nextAltitudeUnit() {
-        preferences.altitude = preferences.altitude.next()
-        _state.update { it.copy(altitudeUnit = preferences.altitude) }
+        val newUnit = preferences.speed
+        val s = _state.value
+        val app = getApplication<Application>()
+        val all = computeDisplayedValues(currentFix, lastHPa, s.pressureUnit, s.altitudeUnit, newUnit, s.speedStale, app)
+        _state.update { it.copy(speedUnit = newUnit, displayedSpeed = all.displayedSpeed) }
     }
 
     fun nextPressureUnit() {
         preferences.pressure = preferences.pressure.next()
-        _state.update { it.copy(pressureUnit = preferences.pressure) }
+        val newUnit = preferences.pressure
+        val s = _state.value
+        val app = getApplication<Application>()
+        val all = computeDisplayedValues(currentFix, lastHPa, newUnit, s.altitudeUnit, s.speedUnit, s.speedStale, app)
+        _state.update { it.copy(pressureUnit = newUnit, displayedPressure = all.displayedPressure, displayedSeaLevel = all.displayedSeaLevel) }
+    }
+
+    fun nextAltitudeUnit() {
+        preferences.altitude = preferences.altitude.next()
+        val newAltUnit = preferences.altitude
+        val s = _state.value
+        val app = getApplication<Application>()
+        val all = computeDisplayedValues(currentFix, lastHPa, s.pressureUnit, newAltUnit, s.speedUnit, s.speedStale, app)
+        _state.update { it.copy(altitudeUnit = newAltUnit, displayedAltitude = all.displayedAltitude, displayedPressureAltitude = all.displayedPressureAltitude, displayedAccuracy = all.displayedAccuracy) }
     }
 
     fun chooseProvider(provider: String) {
         preferences.provider = provider
-        _state.update { it.copy(provider = provider, fix = null, speedStale = false, trouble = trouble(provider)) }
+        currentFix = null
+        _state.update { it.copy(provider = provider, speedStale = false, displayedSpeed = null, displayedAltitude = null, displayedLatitude = null, displayedLongitude = null, displayedAccuracy = null, trouble = trouble(provider)) }
         startLocation(provider)
     }
 
@@ -184,19 +196,136 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
             // Switched off or on while the app is in front, or refused at the start: say so.
             val changed = {
                 val now = trouble(provider)
-                _state.update { it.copy(trouble = now, fix = if (now == Trouble.NONE) it.fix else null) }
+                _state.update { it.copy(trouble = now) }
             }
             fixes(context, provider, changed).collectLatest { fix ->
-                _state.update { it.copy(fix = fix, speedStale = false, trouble = Trouble.NONE) }
-                // No fix for a while: the speed on screen is no longer the speed now, so it
+                currentFix = fix
+                val s = _state.value
+                val app = getApplication<Application>()
+                val all = computeDisplayedValues(fix, lastHPa, s.pressureUnit, s.altitudeUnit, s.speedUnit, s.speedStale, app)
+                _state.update { current ->
+                    val troubleNow = trouble(provider)
+                    val base = current.copy(speedStale = false, trouble = troubleNow)
+                    if (base.displayedSpeed == all.displayedSpeed &&
+                        base.displayedAltitude == all.displayedAltitude &&
+                        base.displayedLatitude == all.displayedLatitude &&
+                        base.displayedLongitude == all.displayedLongitude &&
+                        base.displayedAccuracy == all.displayedAccuracy &&
+                        base.displayedPressure == all.displayedPressure &&
+                        base.displayedSeaLevel == all.displayedSeaLevel &&
+                        base.displayedPressureAltitude == all.displayedPressureAltitude) {
+                        base
+                    } else {
+                        base.copy(
+                            displayedSpeed = all.displayedSpeed,
+                            displayedAltitude = all.displayedAltitude,
+                            displayedLatitude = all.displayedLatitude,
+                            displayedLongitude = all.displayedLongitude,
+                            displayedAccuracy = all.displayedAccuracy,
+                            displayedPressure = all.displayedPressure,
+                            displayedSeaLevel = all.displayedSeaLevel,
+                            displayedPressureAltitude = all.displayedPressureAltitude,
+                        )
+                    }
+                }
+                // No fix for a while: the speed shown is no longer the speed now, so it
                 // goes back to the dash and the searching line until the next one. The
                 // position and the heights stay, since a provider other than the GPS may
                 // send a fix only every so often and they are still the latest there is.
                 delay(STALE_MS)
-                _state.update { if (it.fix === fix) it.copy(speedStale = true) else it }
+                _state.update { it.copy(speedStale = true, displayedSpeed = null) }
             }
         }
     }
+
+    /** Compute all displayed values from raw inputs. Called by GPS, barometer, and unit switches. */
+    private fun computeDisplayedValues(
+        fix: Fix?,
+        hPa: Float?,
+        pressureUnit: Pressure,
+        altitudeUnit: Altitude,
+        speedUnit: Speed,
+        speedStale: Boolean,
+        app: Application,
+    ): DisplayedValues {
+        val rawHPa = hPa?.toDouble()
+
+        // Displayed speed: whole number of the chosen speed unit, or null if no speed/stale
+        val displayedSpeed = if (fix != null && fix.hasSpeed && !speedStale) {
+            whole(speedUnit.from(fix.speedMetresPerSecond)).toString()
+        } else null
+
+        // Displayed altitude: whole number in the chosen altitude unit
+        val displayedAltitude = if (fix != null && fix.hasAltitude) {
+            whole(altitudeUnit.from(fix.altitudeMetres)).toString()
+        } else null
+
+        // Displayed position: DMS words for lat/lon
+        val displayedLatitude = if (fix != null) {
+            val dms = degreesMinutesSeconds(fix.latitude)
+            app.getString(
+                if (dms.negative) R.string.meter_position_south else R.string.meter_position_north,
+                dms.degrees.toString(),
+                dms.minutes.toString(),
+                "${dms.seconds}.${dms.tenths}",
+            )
+        } else null
+
+        val displayedLongitude = if (fix != null) {
+            val dms = degreesMinutesSeconds(fix.longitude)
+            app.getString(
+                if (dms.negative) R.string.meter_position_west else R.string.meter_position_east,
+                dms.degrees.toString(),
+                dms.minutes.toString(),
+                "${dms.seconds}.${dms.tenths}",
+            )
+        } else null
+
+        // Displayed accuracy: whole number in the chosen altitude unit, or provider name
+        val displayedAccuracy = if (fix != null && !fix.accuracyMetres.isNaN()) {
+            whole(altitudeUnit.from(fix.accuracyMetres.toDouble())).toString() + " " + app.getString(altitudeUnit.labelRes)
+        } else fix?.provider
+
+        // Displayed pressure: rounded to the unit's decimals
+        val displayedPressure = if (rawHPa != null) {
+            String.format("%.${pressureUnit.decimals}f", pressureUnit.from(rawHPa))
+        } else null
+
+        // Sea level pressure: needs GPS altitude
+        val rawSeaLevel = if (fix != null && fix.hasAltitude && rawHPa != null) {
+            PressureAltitude.atSeaLevel(rawHPa, fix.altitudeMetres)
+        } else Double.NaN
+        val displayedSeaLevel = if (rawSeaLevel.isNaN()) null
+        else String.format("%.${pressureUnit.decimals}f", pressureUnit.from(rawSeaLevel))
+
+        // Pressure altitude: whole number in the chosen altitude unit
+        val rawPressureAlt = if (rawHPa != null) PressureAltitude.metresFrom(rawHPa) else Double.NaN
+        val displayedPressureAltitude = if (rawPressureAlt.isNaN()) null
+        else whole(altitudeUnit.from(rawPressureAlt)).toString()
+
+        return DisplayedValues(
+            displayedSpeed,
+            displayedAltitude,
+            displayedLatitude,
+            displayedLongitude,
+            displayedAccuracy,
+            displayedPressure,
+            displayedSeaLevel,
+            displayedPressureAltitude,
+        )
+    }
+
+    /** All the values the screen reads from state. */
+    private data class DisplayedValues(
+        val displayedSpeed: String?,
+        val displayedAltitude: String?,
+        val displayedLatitude: String?,
+        val displayedLongitude: String?,
+        val displayedAccuracy: String?,
+        val displayedPressure: String?,
+        val displayedSeaLevel: String?,
+        val displayedPressureAltitude: String?,
+    )
 
     private fun startPressure() {
         pressureJob?.cancel()
@@ -205,7 +334,23 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
 
         pressureJob = viewModelScope.launch {
             pressures(context).collect { hPa ->
-                _state.update { it.copy(hectopascals = hPa.toDouble()) }
+                lastHPa = hPa
+                val s = _state.value
+                val app = getApplication<Application>()
+                val all = computeDisplayedValues(currentFix, hPa, s.pressureUnit, s.altitudeUnit, s.speedUnit, s.speedStale, app)
+                _state.update { current ->
+                    if (current.displayedPressure == all.displayedPressure &&
+                        current.displayedSeaLevel == all.displayedSeaLevel &&
+                        current.displayedPressureAltitude == all.displayedPressureAltitude) {
+                        current
+                    } else {
+                        current.copy(
+                            displayedPressure = all.displayedPressure,
+                            displayedSeaLevel = all.displayedSeaLevel,
+                            displayedPressureAltitude = all.displayedPressureAltitude,
+                        )
+                    }
+                }
             }
         }
     }
