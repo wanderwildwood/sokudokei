@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wanderwildwood.sokudokei.R
 import com.wanderwildwood.sokudokei.core.Altitude
+import com.wanderwildwood.sokudokei.core.Dms
 import com.wanderwildwood.sokudokei.core.Pressure
 import com.wanderwildwood.sokudokei.core.PressureAltitude
 import com.wanderwildwood.sokudokei.core.Speed
@@ -202,7 +203,9 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
                 currentFix = fix
                 val s = _state.value
                 val app = getApplication<Application>()
-                val all = computeDisplayedValues(fix, lastHPa, s.pressureUnit, s.altitudeUnit, s.speedUnit, s.speedStale, app)
+                // A new fix is fresh: compute speed with speedStale=false so the dash
+                // clears on the first new fix, not the second.
+                val all = computeDisplayedValues(fix, lastHPa, s.pressureUnit, s.altitudeUnit, s.speedUnit, false, app)
                 _state.update { current ->
                     val troubleNow = trouble(provider)
                     val base = current.copy(speedStale = false, trouble = troubleNow)
@@ -238,6 +241,50 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    companion object {
+        /** Five missed one-second fixes and the speed shown is too old to stand. */
+        const val STALE_MS = 5_000L
+
+        /**
+         * Format a coordinate (latitude or longitude) into a DMS string.
+         * Pure function: takes the compass letters as strings so it can be unit-tested.
+         */
+        fun formatCoordinate(
+            dms: Dms,
+            positiveSide: String,
+            negativeSide: String,
+            formatString: String,
+        ): String {
+            val side = if (dms.negative) negativeSide else positiveSide
+            return formatString.format(
+                side,
+                dms.degrees.toString(),
+                dms.minutes.toString(),
+                "${dms.seconds}.${dms.tenths}",
+            )
+        }
+
+        /**
+         * Format the accuracy line: "gps, to about 12 ft" or provider name when no accuracy.
+         * Pure function: takes the already-rounded accuracy number and unit label text so it can be unit-tested.
+         */
+        fun formatAccuracy(
+            fix: Fix,
+            accuracyValue: Int,
+            unitLabel: String,
+            formatString: String,
+        ): String {
+            if (!fix.accuracyMetres.isNaN()) {
+                return formatString.format(
+                    fix.provider,
+                    accuracyValue,
+                    unitLabel,
+                )
+            }
+            return fix.provider
+        }
+    }
+
     /** Compute all displayed values from raw inputs. Called by GPS, barometer, and unit switches. */
     private fun computeDisplayedValues(
         fix: Fix?,
@@ -263,27 +310,27 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         // Displayed position: DMS words for lat/lon
         val displayedLatitude = if (fix != null) {
             val dms = degreesMinutesSeconds(fix.latitude)
-            app.getString(
-                if (dms.negative) R.string.meter_position_south else R.string.meter_position_north,
-                dms.degrees.toString(),
-                dms.minutes.toString(),
-                "${dms.seconds}.${dms.tenths}",
+            formatCoordinate(
+                dms,
+                app.getString(R.string.meter_position_north),
+                app.getString(R.string.meter_position_south),
+                app.getString(R.string.meter_position_dms),
             )
         } else null
 
         val displayedLongitude = if (fix != null) {
             val dms = degreesMinutesSeconds(fix.longitude)
-            app.getString(
-                if (dms.negative) R.string.meter_position_west else R.string.meter_position_east,
-                dms.degrees.toString(),
-                dms.minutes.toString(),
-                "${dms.seconds}.${dms.tenths}",
+            formatCoordinate(
+                dms,
+                app.getString(R.string.meter_position_east),
+                app.getString(R.string.meter_position_west),
+                app.getString(R.string.meter_position_dms),
             )
         } else null
 
-        // Displayed accuracy: whole number in the chosen altitude unit, or provider name
+        // Displayed accuracy: "gps, to about 12 ft" or provider name when no accuracy
         val displayedAccuracy = if (fix != null && !fix.accuracyMetres.isNaN()) {
-            whole(altitudeUnit.from(fix.accuracyMetres.toDouble())).toString() + " " + app.getString(altitudeUnit.labelRes)
+            formatAccuracy(fix, whole(altitudeUnit.from(fix.accuracyMetres.toDouble())), app.getString(altitudeUnit.labelRes), app.getString(R.string.meter_position_accuracy))
         } else fix?.provider
 
         // Displayed pressure: rounded to the unit's decimals
@@ -355,8 +402,4 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private companion object {
-        /** Five missed one-second fixes and the speed shown is too old to stand. */
-        const val STALE_MS = 5_000L
-    }
 }

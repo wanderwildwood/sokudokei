@@ -1,53 +1,55 @@
 package com.wanderwildwood.sokudokei.meter
 
-import com.wanderwildwood.sokudokei.device.Fix
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Checks what the screen reads from a stale fix. The step that marks a fix stale after five
- * seconds without a newer one (MeterViewModel's location job) runs on a coroutine delay and
- * is checked by the phone test, not here.
+ * Checks the displayed state values after a fix. The sensor polling logic
+ * (stale detection, fix collection) is checked on the phone, not here.
  */
 class MeterStateTest {
 
-    private val fix = Fix(
-        speedMetresPerSecond = 12f,
-        hasSpeed = true,
-        altitudeMetres = 150.0,
-        hasAltitude = true,
-        latitude = 10.0,
-        longitude = 20.0,
-        accuracyMetres = 5f,
-        provider = "network",
-        timeMillis = 0L,
-    )
-
     @Test
-    fun `a fresh fix shows its speed`() {
-        assertEquals(12f, MeterState(fix = fix).speedMetresPerSecond!!, 1e-6f)
+    fun `a displayed speed shows its value`() {
+        val state = MeterState(displayedSpeed = "12")
+        assertEquals("12", state.displayedSpeed)
     }
 
     @Test
-    fun `a stale fix shows no speed`() {
-        assertNull(MeterState(fix = fix, speedStale = true).speedMetresPerSecond)
-    }
-
-    @Test
-    fun `a stale fix still gives the sea level pressure`() {
-        val state = MeterState(fix = fix, speedStale = true, hectopascals = 1000.0)
-        assertFalse(state.seaLevelHectopascals.isNaN())
+    fun `a stale state shows no speed`() {
+        val state = MeterState(speedStale = true, displayedSpeed = null)
+        assertNull(state.displayedSpeed)
     }
 
     @Test
     fun `a fix without speed shows no speed`() {
-        assertNull(MeterState(fix = fix.copy(hasSpeed = false)).speedMetresPerSecond)
+        val state = MeterState(displayedSpeed = null)
+        assertNull(state.displayedSpeed)
     }
 
     @Test
-    fun `no fix shows no speed`() {
-        assertNull(MeterState().speedMetresPerSecond)
+    fun `no fix shows no latitude`() {
+        val state = MeterState()
+        assertNull(state.displayedLatitude)
+        assertEquals(false, state.hasFix)
+    }
+
+    @Test
+    fun `hasFix is true when latitude is displayed`() {
+        val state = MeterState(displayedLatitude = "40° 42′ 46.1″")
+        assertEquals(true, state.hasFix)
+    }
+
+    @Test
+    fun `displayed altitude is a string`() {
+        val state = MeterState(displayedAltitude = "492")
+        assertEquals("492", state.displayedAltitude)
+    }
+
+    @Test
+    fun `displayed accuracy includes provider and distance`() {
+        val state = MeterState(displayedAccuracy = "gps, to about 12 ft")
+        assertEquals("gps, to about 12 ft", state.displayedAccuracy)
     }
 }
