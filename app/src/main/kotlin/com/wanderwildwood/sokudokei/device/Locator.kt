@@ -6,20 +6,24 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * One reading from the GPS.
  *
- * [altitudeMetres] is height above the WGS84 ellipsoid, which is what Android gives on
- * this phone. It is not height above sea level: the two differ by tens of metres in most
- * of the world. Android can convert since API 34, and the Kompakt is API 31, so the
- * conversion is not available here and the screen says which one it is showing instead of
- * quietly implying the other.
+ * [altitudeMetres] is height above sea level when [aboveSeaLevel] is true, and otherwise
+ * height above the WGS84 ellipsoid, which is what a GPS gives. The two differ by tens of
+ * metres in most of the world. Android can convert since API 34 (KompaktOS); MuditaOS is
+ * API 31 and cannot, so the screen says which one it is showing instead of quietly
+ * implying the other.
  */
 data class Fix(
     val speedMetresPerSecond: Float,
@@ -31,6 +35,7 @@ data class Fix(
     val accuracyMetres: Float,
     val provider: String,
     val timeMillis: Long,
+    val aboveSeaLevel: Boolean = false,
 )
 
 fun hasLocationPermission(context: Context): Boolean =
@@ -66,8 +71,31 @@ fun locationEnabled(context: Context): Boolean {
  * so asking the GPS for more is asking the radio to burn battery producing numbers that
  * are thrown away before anyone sees them.
  */
+fun fixes(context: Context, provider: String, onProviderChanged: () -> Unit = {}): Flow<Fix> =
+    // One at a time, so the fixes stay in the order they came even while a height is worked out.
+    locations(context, provider, onProviderChanged).map { location ->
+        val seaLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            withContext(Dispatchers.IO) { SeaLevel.metres(context, location) }
+        } else {
+            null
+        }
+        Fix(
+            speedMetresPerSecond = location.speed,
+            hasSpeed = location.hasSpeed(),
+            altitudeMetres = seaLevel ?: location.altitude,
+            hasAltitude = seaLevel != null || location.hasAltitude(),
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracyMetres = if (location.hasAccuracy()) location.accuracy else Float.NaN,
+            provider = location.provider ?: provider,
+            timeMillis = location.time,
+            aboveSeaLevel = seaLevel != null,
+        )
+    }
+
+/** The same, as Android hands them over. */
 @SuppressLint("MissingPermission")
-fun fixes(context: Context, provider: String, onProviderChanged: () -> Unit = {}): Flow<Fix> = callbackFlow {
+private fun locations(context: Context, provider: String, onProviderChanged: () -> Unit): Flow<Location> = callbackFlow {
     if (provider.isEmpty() || !hasLocationPermission(context)) {
         close()
         return@callbackFlow
@@ -75,25 +103,10 @@ fun fixes(context: Context, provider: String, onProviderChanged: () -> Unit = {}
 
     val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
-    fun send(location: Location?) {
-        if (location == null) return
-        trySend(
-            Fix(
-                speedMetresPerSecond = location.speed,
-                hasSpeed = location.hasSpeed(),
-                altitudeMetres = location.altitude,
-                hasAltitude = location.hasAltitude(),
-                latitude = location.latitude,
-                longitude = location.longitude,
-                accuracyMetres = if (location.hasAccuracy()) location.accuracy else Float.NaN,
-                provider = location.provider ?: provider,
-                timeMillis = location.time,
-            )
-        )
-    }
-
     val listener = object : LocationListener {
-        override fun onLocationChanged(location: Location) = send(location)
+        override fun onLocationChanged(location: Location) {
+            trySend(location)
+        }
 
         // Deprecated from API 29 and never called there, but the interface still declares
         // it on the SDK this builds against.

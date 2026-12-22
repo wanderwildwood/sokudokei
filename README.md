@@ -42,10 +42,11 @@ is no background permission and no service.
 
 ## Two honest labels
 
-**Altitude is above the WGS84 ellipsoid, not above sea level.** In most of the world the
-two differ by tens of meters. Android can convert between them from API 34; the Kompakt
-is API 31, so the conversion is not available here and the screen says which one it is
-showing rather than implying the other.
+**Altitude says what it is measured from.** A GPS gives height above the WGS84 ellipsoid,
+not above sea level, and in most of the world the two differ by tens of meters. From
+Android 14 (KompaktOS, for one) Android can convert between them, on the phone itself, and
+the altitude is then above sea level. MuditaOS is Android 12, which cannot, so there it stays
+above the ellipsoid. The screen says which one it is showing rather than implying the other.
 
 **Pressure altitude is what the height would be on a standard day.** On a low-pressure
 day it disagrees with the GPS altitude by a hundred meters or more. Neither reading is

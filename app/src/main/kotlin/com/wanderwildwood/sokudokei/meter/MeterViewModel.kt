@@ -38,6 +38,8 @@ data class MeterState(
     val displayedSpeed: String? = null,
     /** The altitude shown on screen, or null for the dash. Whole number. */
     val displayedAltitude: String? = null,
+    /** Whether that altitude is above sea level; otherwise it is above the WGS84 ellipsoid. */
+    val altitudeAboveSeaLevel: Boolean = false,
     /** The latitude shown on screen (DMS words), or null. */
     val displayedLatitude: String? = null,
     /** The longitude shown on screen (DMS words), or null. */
@@ -167,7 +169,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val app = getApplication<Application>()
         val all = computeDisplayedValues(currentFix, lastHPa, s.pressureUnit, newAltUnit, s.speedUnit, s.speedStale, app)
-        _state.update { it.copy(altitudeUnit = newAltUnit, displayedAltitude = all.displayedAltitude, displayedPressureAltitude = all.displayedPressureAltitude, displayedAccuracy = all.displayedAccuracy) }
+        _state.update { it.copy(altitudeUnit = newAltUnit, displayedAltitude = all.displayedAltitude, altitudeAboveSeaLevel = all.altitudeAboveSeaLevel, displayedPressureAltitude = all.displayedPressureAltitude, displayedAccuracy = all.displayedAccuracy) }
     }
 
     fun chooseProvider(provider: String) {
@@ -211,6 +213,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
                     val base = current.copy(speedStale = false, trouble = troubleNow)
                     if (base.displayedSpeed == all.displayedSpeed &&
                         base.displayedAltitude == all.displayedAltitude &&
+                        base.altitudeAboveSeaLevel == all.altitudeAboveSeaLevel &&
                         base.displayedLatitude == all.displayedLatitude &&
                         base.displayedLongitude == all.displayedLongitude &&
                         base.displayedAccuracy == all.displayedAccuracy &&
@@ -222,6 +225,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
                         base.copy(
                             displayedSpeed = all.displayedSpeed,
                             displayedAltitude = all.displayedAltitude,
+                            altitudeAboveSeaLevel = all.altitudeAboveSeaLevel,
                             displayedLatitude = all.displayedLatitude,
                             displayedLongitude = all.displayedLongitude,
                             displayedAccuracy = all.displayedAccuracy,
@@ -353,6 +357,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
         return DisplayedValues(
             displayedSpeed,
             displayedAltitude,
+            fix?.aboveSeaLevel == true,
             displayedLatitude,
             displayedLongitude,
             displayedAccuracy,
@@ -366,6 +371,7 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
     private data class DisplayedValues(
         val displayedSpeed: String?,
         val displayedAltitude: String?,
+        val altitudeAboveSeaLevel: Boolean,
         val displayedLatitude: String?,
         val displayedLongitude: String?,
         val displayedAccuracy: String?,

@@ -2,6 +2,7 @@ package com.wanderwildwood.sokudokei.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalContext
@@ -133,12 +134,24 @@ private fun Altitude(state: MeterState) {
         label = stringResource(R.string.meter_altitude),
         value = state.displayedAltitude ?: "–",
         unit = stringResource(state.altitudeUnit.labelRes),
-        // The GPS gives height above the WGS84 ellipsoid, and on this phone Android
-        // cannot convert it: the conversion arrived in API 34 and the Kompakt is API 31.
-        // Saying which datum it is costs one line and stops the number being read as a
-        // height above the sea, which in most places it is not, by tens of metres.
-        note = stringResource(R.string.meter_altitude_note),
+        note = altitudeNote(state, Build.VERSION.SDK_INT)?.let { stringResource(it) },
     )
+}
+
+/**
+ * What the altitude is measured from. The GPS gives height above the WGS84 ellipsoid, and
+ * Android can turn that into height above sea level only from API 34 on (KompaktOS, not
+ * MuditaOS), and not always then. Saying which it is costs one line and stops the number
+ * being read as a height above the sea where it is not, by tens of metres.
+ *
+ * Where either may come, nothing is said until there is a number to say it about.
+ */
+@StringRes
+internal fun altitudeNote(state: MeterState, sdk: Int): Int? = when {
+    sdk < Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> R.string.meter_altitude_note
+    state.displayedAltitude == null -> null
+    state.altitudeAboveSeaLevel -> R.string.meter_altitude_note_sea_level
+    else -> R.string.meter_altitude_note
 }
 
 @Composable

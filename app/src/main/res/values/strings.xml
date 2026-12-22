@@ -14,6 +14,8 @@
     <string name="meter_altitude">Altitude</string>
     <!-- Note under the altitude: the GPS height is not a height above the sea -->
     <string name="meter_altitude_note">Above the WGS84 ellipsoid, not sea level.</string>
+    <!-- The same note where Android (14 and later) has worked out the height above the sea -->
+    <string name="meter_altitude_note_sea_level">Above sea level.</string>
     <string name="meter_air_pressure">Air pressure</string>
     <!-- The air pressure corrected to sea level, as a weather report gives it -->
     <string name="meter_sea_level">At sea level</string>
