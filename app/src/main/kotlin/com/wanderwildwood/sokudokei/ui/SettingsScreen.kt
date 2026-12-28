@@ -91,7 +91,7 @@ fun SettingsScreen(
                     onClick = { providerOpen = true },
                 )
             }
-            item {
+            if (DarkMode.ownSwitch(context)) item {
                 Setting(
                     stringResource(R.string.settings_dark),
                     stringResource(if (DarkMode.on) R.string.settings_dark_on else R.string.settings_dark_off),
