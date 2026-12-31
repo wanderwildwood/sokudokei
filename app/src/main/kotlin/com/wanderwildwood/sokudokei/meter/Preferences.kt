@@ -45,6 +45,11 @@ class Preferences(context: Context) {
         get() = store.getBoolean(LOCATION_REFUSED, false)
         set(value) = store.edit().putBoolean(LOCATION_REFUSED, value).apply()
 
+    /** Not a setting: whether the driving warning shown at the first start has been answered. */
+    var drivingWarningAnswered: Boolean
+        get() = store.getBoolean(DRIVING_WARNING, false)
+        set(value) = store.edit().putBoolean(DRIVING_WARNING, value).apply()
+
     /**
      * A stored name that no longer matches anything — an enum value renamed between
      * versions — falls back to the default rather than crashing on `valueOf`.
@@ -63,5 +68,6 @@ class Preferences(context: Context) {
         const val PRESSURE = "pressure"
         const val PROVIDER = "provider"
         const val LOCATION_REFUSED = "location_refused"
+        const val DRIVING_WARNING = "driving_warning_answered"
     }
 }

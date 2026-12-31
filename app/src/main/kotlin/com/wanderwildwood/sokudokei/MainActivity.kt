@@ -28,6 +28,8 @@ import com.wanderwildwood.sokudokei.core.LocationRefusal
 import com.wanderwildwood.sokudokei.device.hasLocationPermission
 import com.wanderwildwood.sokudokei.meter.MeterViewModel
 import com.wanderwildwood.sokudokei.ui.BigSpeedScreen
+import com.wanderwildwood.sokudokei.ui.DetailsScreen
+import com.wanderwildwood.sokudokei.ui.DrivingWarning
 import com.wanderwildwood.sokudokei.ui.MeterScreen
 import com.wanderwildwood.sokudokei.ui.SettingsScreen
 import com.wanderwildwood.sokudokei.ui.houseTypography
@@ -61,8 +63,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Which of the three screens is up. */
-private enum class Screen { METER, BIG, SETTINGS }
+/** Which of the four screens is up. */
+private enum class Screen { METER, BIG, DETAILS, SETTINGS }
 
 @Composable
 private fun Speedometer(viewModel: MeterViewModel = viewModel()) {
@@ -93,6 +95,9 @@ private fun Speedometer(viewModel: MeterViewModel = viewModel()) {
         viewModel.permissionAnswered(granted)
     }
 
+    // The driving warning, once: it stands until it is answered, and the answer is kept.
+    var warned by rememberSaveable { mutableStateOf(viewModel.drivingWarningAnswered) }
+
     // Back goes up one screen, to the meter, and only from the meter leaves the app.
     BackHandler(enabled = screen != Screen.METER) { screen = Screen.METER }
 
@@ -121,15 +126,25 @@ private fun Speedometer(viewModel: MeterViewModel = viewModel()) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val allow = {
+        rationaleBefore = rationale()
+        ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
     when (screen) {
         Screen.METER -> MeterScreen(
             state = state,
             onSettings = { screen = Screen.SETTINGS },
             onFullScreen = { screen = Screen.BIG },
-            onAllow = {
-                rationaleBefore = rationale()
-                ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-            },
+            onDetails = { screen = Screen.DETAILS },
+            onAllow = allow,
+            denied = denied,
+        )
+
+        Screen.DETAILS -> DetailsScreen(
+            state = state,
+            onClose = { screen = Screen.METER },
+            onAllow = allow,
             denied = denied,
         )
 
@@ -146,5 +161,12 @@ private fun Speedometer(viewModel: MeterViewModel = viewModel()) {
             onPressureUnit = viewModel::nextPressureUnit,
             onProvider = viewModel::chooseProvider,
         )
+    }
+
+    if (!warned) {
+        DrivingWarning {
+            viewModel.drivingWarningAnswered = true
+            warned = true
+        }
     }
 }

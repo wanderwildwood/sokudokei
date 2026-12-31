@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated 29 December 2026.
+Last updated 31 December 2026.
 
 Speedometer asks for one thing — where you are — and never sends it anywhere, because it
 has no way to send anything anywhere.
@@ -40,7 +40,8 @@ The only things written to storage at all are which units you chose and which lo
 provider to read from — four short strings in `SharedPreferences`, all in
 `meter/Preferences.kt` — one yes/no beside them saying whether you have refused location
 after Android explained why it is needed (so the app can point you to its settings; it is
-cleared once location is allowed), and whether dark mode is on, kept in `ui/DarkMode.kt`.
+cleared once location is allowed), one saying you have answered the driving warning shown at the
+first start, and whether dark mode is on, kept in `ui/DarkMode.kt`.
 
 If Home (`com.wanderwildwood.iori`) is installed, the app asks it whether its dark switch is
 on, so the two follow one switch. That is all it reads from Home, and it sends Home nothing.

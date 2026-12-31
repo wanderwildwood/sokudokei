@@ -141,6 +141,13 @@ class MeterViewModel(application: Application) : AndroidViewModel(application) {
             if (preferences.locationRefused != value) preferences.locationRefused = value
         }
 
+    /** Kept across launches; see [Preferences.drivingWarningAnswered]. */
+    var drivingWarningAnswered: Boolean
+        get() = preferences.drivingWarningAnswered
+        set(value) {
+            preferences.drivingWarningAnswered = value
+        }
+
     fun permissionAnswered(granted: Boolean) {
         if (granted) refresh() else _state.update { it.copy(trouble = Trouble.NO_PERMISSION) }
     }
