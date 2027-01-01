@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Speedometer</string>
+
+    <!-- ============================================================ -->
+    <!-- Main screen: the speed and the readings below it -->
+
+    <!-- Top bar title -->
+    <string name="meter_title">Speedometer</string>
+    <!-- Cog button in the top bar, read aloud by a screen reader -->
+    <string name="meter_cd_settings">Einstellungen</string>
+
+    <!-- Reading rows: a label on the left, a number and its unit on the right, and sometimes a note underneath -->
+    <string name="meter_altitude">Höhe</string>
+    <!-- Note under the altitude: the GPS height is not a height above the sea -->
+    <string name="meter_altitude_note">Über dem WGS84-Ellipsoid, nicht über dem Meeresspiegel.</string>
+    <!-- The same note where Android (14 and later) has worked out the height above the sea -->
+    <string name="meter_altitude_note_sea_level">Über dem Meeresspiegel.</string>
+    <string name="meter_air_pressure">Luftdruck</string>
+    <!-- The air pressure corrected to sea level, as a weather report gives it -->
+    <string name="meter_sea_level">Auf Meereshöhe</string>
+    <string name="meter_sea_level_note">Benötigt eine Höhe vom GPS.</string>
+    <!-- The height the air pressure implies in a standard atmosphere (aviation term) -->
+    <string name="meter_pressure_altitude">Druckhöhe</string>
+    <string name="meter_pressure_altitude_note">Welche Höhe an einem Standardtag wäre.</string>
+
+    <!-- Position block: a heading, then latitude and longitude in degrees, minutes and seconds -->
+    <string name="meter_position">Position</string>
+    <!-- Single-letter compass points written before a latitude (N/S) or longitude (E/W) -->
+    <string name="meter_position_north">N</string>
+    <string name="meter_position_south">S</string>
+    <string name="meter_position_east">O</string>
+    <string name="meter_position_west">W</string>
+    <!-- One coordinate. %1$s is the compass letter above, %2$s whole degrees, %3$s minutes, %4$s seconds to one decimal (already written with its point). Keep the degree, minute and second marks unless your language writes them differently -->
+    <string name="meter_position_dms">%1$s %2$s° %3$s′ %4$s″</string>
+    <!-- Under the coordinates. %1$s is the location provider's own name (gps, network, fused), %2$d the accuracy, %3$s its unit (m or ft) -->
+    <string name="meter_position_accuracy">%1$s, auf etwa %2$d %3$s</string>
+
+    <!-- Why there is no reading, shown under the speed -->
+    <string name="meter_trouble_no_permission">Dafür wird die Standortberechtigung benötigt, um eine Geschwindigkeit zu messen.</string>
+    <string name="meter_trouble_location_off">Der Standort ist für das ganze Telefon ausgeschaltet.</string>
+    <string name="meter_trouble_no_provider">Noch kein Standortanbieter gewählt. Wähle einen in den Einstellungen.</string>
+    <string name="meter_trouble_provider_off">Der gewählte Anbieter ist ausgeschaltet.</string>
+    <!-- Button under the permission message -->
+    <string name="meter_allow_location">Standort erlauben</string>
+
+    <!-- ============================================================ -->
+    <!-- Units, shown beside a reading and as the value of its setting row. Abbreviations, as printed on a dial -->
+
+    <!-- Speed: kilometres per hour -->
+    <string name="unit_kmh">km/h</string>
+    <!-- Speed: miles per hour -->
+    <string name="unit_mph">mph</string>
+    <!-- Speed: nautical miles per hour. Written out in English, lower case -->
+    <string name="unit_knots">Knoten</string>
+    <!-- Speed: metres per second -->
+    <string name="unit_ms">m/s</string>
+    <!-- Altitude and accuracy: metres -->
+    <string name="unit_metres">m</string>
+    <!-- Altitude and accuracy: feet -->
+    <string name="unit_feet">ft</string>
+    <!-- Air pressure: hectopascals -->
+    <string name="unit_hpa">hPa</string>
+    <!-- Air pressure: inches of mercury -->
+    <string name="unit_inhg">inHg</string>
+
+    <!-- ============================================================ -->
+    <!-- Settings screen -->
+
+    <string name="settings_title">Einstellungen</string>
+    <!-- Top bar buttons, read aloud by a screen reader -->
+    <string name="settings_cd_close">Schließen</string>
+    <string name="settings_cd_about">Über</string>
+    <!-- Setting rows: which unit each reading is shown in -->
+    <string name="settings_speed">Geschwindigkeit</string>
+    <string name="settings_altitude">Höhe</string>
+    <string name="settings_air_pressure">Luftdruck</string>
+    <!-- Setting row and the title of its picker: which location provider to use -->
+    <string name="settings_read_position_from">Position lesen von</string>
+    <!-- Value of that row when no provider has been chosen -->
+    <string name="settings_not_set">Nicht festgelegt</string>
+
+    <!-- Provider picker. The provider names themselves come from the phone and are not translated -->
+    <string name="provider_none">Dieses Telefon bietet keinen an.</string>
+    <!-- Marks the provider already chosen. %1$s is its name; keep the two spaces either side of the dot, and the quotes that keep them -->
+    <string name="provider_in_use">„%1$s  ·  in Benutzung“</string>
+    <!-- Button (verb) -->
+    <string name="provider_close">Schließen</string>
+
+    <!-- ============================================================ -->
+    <!-- About dialog. Keep the names of the app, people, projects and licences as they are -->
+
+    <!-- Heading. %1$s is the version number, e.g. 0.1.0 -->
+    <string name="about_title">Speedometer %1$s</string>
+    <string name="about_what">Wie schnell du unterwegs bist, wie hoch du bist und was die Luft macht. Drücke auf die Geschwindigkeit, dann füllt sie den Bildschirm.</string>
+    <string name="about_privacy">Dein Standort verlässt niemals das Telefon, und die App kann das Netzwerk überhaupt nicht erreichen: Sie hat keine Internetberechtigung. Sie fragt nach dem Standort (genau; Android fragt zusätzlich nach dem ungefähren) und liest GPS und Barometer nur, solange sie auf dem Bildschirm ist. Sie führt keine Historie, keine Strecke und kein Fahrtenbuch; gespeichert werden nur deine drei Einheiten, der gewählte Standortanbieter, ob der Dunkelmodus an ist und ob du den Standort abgelehnt hast, damit sie dich auf ihre Einstellungen hinweisen kann. Ist Home installiert, fragt die App es, ob sein Dunkel-Schalter an ist, damit beide einem Schalter folgen; mehr liest sie nicht von Home, und sie sendet Home nichts. Es gibt keine Werbung, keine Analyse und kein Tracking, und die App ist nicht in Telefon-Backups enthalten. „Die Lamas füttern“ in Über öffnet eine Spenden-Seite (square.link) in deinem Browser, nur wenn du darauf drückst. Die App sendet dorthin nichts; wenn du spendest, wird die Zahlung auf dieser Seite von Square abgewickelt, nicht von dieser App.</string>
+    <string name="about_sources">Geschwindigkeit und Höhe kommen vom GPS, der Luftdruck vom Barometer des Telefons. Nichts davon ist genau genug zum Navigieren.</string>
+    <string name="about_after">Nach Blue Square Speedometer von nhirokinet, Apache 2.0, dessen Einheiten- und Atmosphärenmathematik sie übernimmt.</string>
+    <!-- The name of the app's licence -->
+    <!-- The donation link label, beside a drawing of a llama. A fixed phrase: a verb and an object, so the reader knows what pressing it does -->
+    <string name="about_feed_the_llamas">Die Lamas füttern</string>
+    <!-- Toast when the donation link cannot be opened -->
+    <!-- Button that closes the About dialog -->
+    <string name="about_close">Schließen</string>
+    <string name="about_licences">Lizenzen</string>
+    <string name="licences_title">Lizenzen</string>
+    <string name="licences_source_head">Quellcode</string>
+    <string name="licences_no_text">%s benötigt hier keinen Lizenztext.</string>
+    <string name="licences_licence">Speedometer ist freie Software: GPL-3.0-only, Copyright wander wildwood. Sie übernimmt die Einheiten- und Atmosphärenmathematik von Blue Square Speedometer (Apache-2.0). Was darunter gebaut ist, behält seine eigenen Lizenzen, unten aufgeführt.</string>
+    <string name="licences_back">Zurück</string>
+    <string name="about_open_drawer">%1$s öffnen</string>
+    <string name="about_close_drawer">%1$s schließen</string>
+    <string name="about_contact_head">Kontakt</string>
+    <string name="about_links_head">Links</string>
+    <string name="about_no_browser_address">Es ist kein Browser installiert. Die Adresse lautet %1$s.</string>
+    <string name="about_safety_head">Nicht während der Fahrt verwenden</string>
+    <string name="about_safety">Schau während der Fahrt, beim Radfahren oder Fliegen nicht auf diese App und bediene sie nicht. Ihre Werte stammen vom GPS und Barometer eines Telefons, können verspätet, falsch oder fehlend sein und sind nicht genau genug zum Navigieren, um ein Tempolimit durchzusetzen oder einen Streit zu entscheiden. Deine eigenen Augen und die Instrumente des Fahrzeugs gehen vor.</string>
+    <string name="about_privacy_head">Datenschutz</string>
+    <string name="about_terms_head">Bedingungen</string>
+    <string name="about_terms">Diese App ist freie Software unter der GNU General Public License, nur Version 3. Sie kommt ohne Gewährleistung, soweit das Gesetz sie zulässt: Nutze sie auf eigenes Risiko. Sie ist kein zertifiziertes Messgerät und keine Sicherheitsausrüstung. Eine Spende über „Die Lamas füttern“ ist freiwillig und schaltet nichts frei: Die App ist mit oder ohne Spende gleich.</string>
+    <string name="about_sources_head">Woher die Zahlen kommen</string>
+    <string name="meter_safety_line">Nicht während der Fahrt verwenden. Werte können falsch sein.</string>
+    <string name="meter_open_settings">App-Einstellungen öffnen</string>
+    <string name="meter_open_location_settings">Standort-Einstellungen öffnen</string>
+    <string name="meter_trouble_no_permission_blocked">Der Standort ist für diese App ausgeschaltet. Die Geschwindigkeit braucht ihn: Sie wird vom GPS gelesen und geht nirgendwohin sonst. Schalte ihn in den App-Einstellungen ein.</string>
+    <string name="meter_searching">Suche nach einem GPS-Fix. Das kann eine Minute dauern, am besten im Freien.</string>
+    <string name="licences_full_head">Vollständige Texte</string>
+    <string name="licences_full_gpl">GNU General Public License v3 (vollständiger Text)</string>
+    <string name="licences_full_apache">Apache-Lizenz 2.0 (vollständiger Text)</string>
+    <string name="licences_full_ofl">SIL Open Font License 1.1 (vollständiger Text)</string>
+    <!-- shared-about: contact row + privacy section (edit in /opt/projects/shared-about) -->
+    <string name="about_write_to">Schreib an %1$s</string>
+    <string name="about_no_mail_app">Es ist keine E-Mail-App installiert. Die Adresse lautet %1$s.</string>
+    <string name="privacy_who_title">Wer wir sind</string>
+    <string name="privacy_who">Diese App wird von wander wildwood hergestellt, einer unabhängigen Entwicklerin bzw. einem Entwickler: eine Person, kein Unternehmen. Damit ist wander wildwood die Verantwortliche für alles, was die App selbst verarbeitet, und das ist sehr wenig: Was du eingibst, bleibt auf diesem Telefon, es sei denn, du sendest es selbst irgendwohin, und bei der Entwicklerin kommt nichts an.</string>
+    <string name="privacy_contact_title">So erreichst du uns</string>
+    <string name="privacy_contact">Schreib an email@wanderthe.dev, zu deinen Daten oder allem anderen.</string>
+    <string name="privacy_rights_title">Deine Rechte</string>
+    <string name="privacy_rights">Nach der DSGVO kannst du Auskunft über die zu dir gespeicherten Daten verlangen, ihre Berichtigung oder Löschung, die Einschränkung der Verarbeitung oder Widerspruch dagegen, eine Kopie mitnehmen, eine Einwilligung widerrufen und dich bei einer Datenschutzbehörde beschweren. Da die App das Gespeicherte nur auf deinem Telefon hält, kannst du das meiste selbst tun: die App-Daten in Androids Einstellungen löschen oder die App deinstallieren.</string>
+    <string name="privacy_basis_title">Rechtsgrundlage und Speicherdauer</string>
+    <string name="privacy_basis">Die App übermittelt der Entwicklerin keine personenbezogenen Daten, daher braucht die Entwicklerin dafür keine Rechtsgrundlage nach der DSGVO. Was die App auf diesem Telefon tut, tut sie für dich und deinen eigenen Gebrauch.</string>
+    <string name="privacy_kept">Was die App auf diesem Telefon speichert, bleibt, bis du es löschst, die App-Daten in Androids Einstellungen löschst oder die App deinstallierst. Was außerhalb der App gespeichert, geteilt oder synchronisiert wird, bleibt dort, bis es dort entfernt wird.</string>
+    <string name="legal_updated">Zuletzt aktualisiert am 29. Dezember 2026.</string>
+    <!-- /shared-about -->
+    <string name="settings_dark">Dunkelmodus</string>
+    <string name="settings_dark_on">An</string>
+    <string name="settings_dark_off">Aus</string>
+    <string name="page_arrow_previous">Vorherige Seite</string>
+    <string name="page_arrow_next">Nächste Seite</string>
+</resources>
